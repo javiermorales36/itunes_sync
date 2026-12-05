@@ -85,10 +85,14 @@ class SyncPanel(tk.Tk):
 
         header = ttk.Frame(root, style="App.TFrame")
         header.pack(fill="x", pady=(0, 12))
-        ttk.Label(header, text="Biblioteca de audio",
+        header_text = ttk.Frame(header, style="App.TFrame")
+        header_text.pack(side="left", fill="x", expand=True)
+        ttk.Label(header_text, text="Biblioteca de audio",
                   style="Title.TLabel").pack(anchor="w")
-        ttk.Label(header, text="Organiza y sincroniza música y podcasts con tu reproductor.",
+        ttk.Label(header_text, text="Organiza y sincroniza música y podcasts con tu reproductor.",
                   style="Subtitle.TLabel").pack(anchor="w", pady=(2, 0))
+        ttk.Button(header, text="Manual",
+                   command=self._open_manual).pack(side="right", anchor="n")
 
         source = ttk.LabelFrame(root, text=" Conexión y biblioteca ",
                                 padding=12, style="Card.TLabelframe")
@@ -194,6 +198,74 @@ class SyncPanel(tk.Tk):
                   style="Muted.TLabel").pack(side="left")
 
         self.bind_all("<MouseWheel>", self._scroll_active_list)
+
+    def _open_manual(self):
+        manual_path = Path(__file__).with_name("MANUAL.md")
+        try:
+            lines = manual_path.read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            messagebox.showerror(
+                "No se pudo abrir el manual",
+                f"No se pudo leer {manual_path}:\n{exc}")
+            return
+
+        window = tk.Toplevel(self)
+        window.title("Manual de iTunes y Rockbox")
+        window.geometry("900x740")
+        window.minsize(720, 560)
+        window.transient(self)
+        window.configure(background=APP_BACKGROUND)
+
+        content = ttk.Frame(window, padding=14, style="App.TFrame")
+        content.pack(fill="both", expand=True)
+        reader = ttk.Frame(content, style="Card.TFrame")
+        reader.pack(fill="both", expand=True)
+
+        text = tk.Text(
+            reader, wrap="word", state="normal", font=("Segoe UI", 10),
+            background="#FFFFFF", foreground="#243247",
+            borderwidth=0, padx=18, pady=14, spacing1=2, spacing3=3)
+        scrollbar = ttk.Scrollbar(reader, orient="vertical", command=text.yview)
+        text.configure(yscrollcommand=scrollbar.set)
+        text.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        text.tag_configure(
+            "title", font=("Segoe UI", 18, "bold"), foreground="#172B4D",
+            spacing1=8, spacing3=8)
+        text.tag_configure(
+            "heading", font=("Segoe UI", 12, "bold"), foreground="#1D4ED8",
+            spacing1=12, spacing3=4)
+        text.tag_configure("body", font=("Segoe UI", 10), lmargin1=4, lmargin2=4)
+        text.tag_configure(
+            "bullet", font=("Segoe UI", 10), lmargin1=18, lmargin2=34,
+            foreground="#334155")
+        text.tag_configure(
+            "code", font=("Consolas", 9), lmargin1=14, lmargin2=14,
+            foreground="#334155", background="#F1F5F9", spacing1=2, spacing3=2)
+
+        in_code_block = False
+        for line in lines:
+            if line.startswith("```"):
+                in_code_block = not in_code_block
+                continue
+            if in_code_block:
+                text.insert("end", line + "\n", "code")
+            elif line.startswith("# "):
+                text.insert("end", line[2:] + "\n", "title")
+            elif line.startswith("## "):
+                text.insert("end", line[3:] + "\n", "heading")
+            elif line.startswith("- "):
+                text.insert("end", f"• {line[2:]}\n", "bullet")
+            elif line:
+                text.insert("end", line + "\n", "body")
+            else:
+                text.insert("end", "\n")
+
+        text.configure(state="disabled")
+        footer = ttk.Frame(content, style="App.TFrame")
+        footer.pack(fill="x", pady=(10, 0))
+        ttk.Button(footer, text="Cerrar",
+                   command=window.destroy).pack(side="right")
 
     def _create_category_tab(self, category: str, title: str, description: str):
         tab = ttk.Frame(self.notebook, padding=10, style="Card.TFrame")
